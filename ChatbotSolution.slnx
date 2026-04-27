@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Chatbot.Api/Chatbot.Api.csproj" />
+  <Project Path="Chatbot.Data/Chatbot.Data.csproj" />
+  <Project Path="Chatbot.Web/Chatbot.Web.csproj" />
+</Solution>

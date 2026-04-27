@@ -1,0 +1,268 @@
+<!DOCTYPE html> 
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Chatbot</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Poppins", sans-serif;
+        }
+
+        body {
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        body.dark-mode { background: #0d0d0f; color: white; }
+        body.light-mode { background: #f2f2f7; color: black; }
+
+        /* STAR BACKGROUND */
+        .stars {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: -1;
+        }
+        .stars span {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: floatStars 10s linear infinite;
+        }
+        @keyframes floatStars {
+            from { transform: translateY(0); }
+            to { transform: translateY(-150vh); }
+        }
+
+        /* Welcome text */
+        #welcomeText {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 32px;
+            font-weight: 600;
+            opacity: 0.8;
+            text-align: center;
+            transition: opacity .5s ease;
+            pointer-events: none;
+        }
+
+        /* Chat container */
+        #chatContainer {
+            width: 700px;
+            height: 95vh;
+            background: rgba(255,255,255,0.08);
+            
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.15);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Header */
+        #header {
+            padding: 16px;
+            font-size: 20px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(0,0,0,0.4);
+        }
+
+        #themeToggle {
+            margin-left: auto;
+            padding: 6px 12px;
+            background: #007bff;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* Chatbox */
+        #chatbox {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .msg {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+        }
+
+        .me {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6a5acd, #00c7ff);
+            color: white;
+        }
+
+        .bot {
+            align-self: flex-start;
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Input */
+        #inputArea {
+            display: flex;
+            padding: 12px;
+            gap: 10px;
+        }
+        #userInput {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+        }
+        #sendBtn {
+            padding: 12px 16px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        /* Typing animation */
+        .typing {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+        .typing span {
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+        .typing span:nth-child(2) { animation-delay: .2s; }
+        .typing span:nth-child(3) { animation-delay: .4s; }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+
+<body class="dark-mode">
+
+    <!-- STAR BG -->
+    <div class="stars"></div>
+
+    <!-- Big welcome text -->
+    <div id="welcomeText">How can I help you today?</div>
+
+    <!-- Chat container -->
+    <div id="chatContainer">
+
+        <div id="header">
+            Our Mini Gpt
+            <button id="themeToggle">Light</button>
+        </div>
+
+        <div id="chatbox"></div>
+
+        <div id="inputArea">
+            <input id="userInput" placeholder="What's in your mind😉..." />
+            <button id="sendBtn">Send</button>
+        </div>
+    </div>
+
+<script>
+    // STAR GENERATION
+    const starContainer = document.querySelector('.stars');
+    for (let i = 0; i < 40; i++) {
+        let s = document.createElement('span');
+        s.style.left = Math.random() * 100 + 'vw';
+        s.style.top = Math.random() * 100 + 'vh';
+        s.style.animationDuration = (8 + Math.random() * 5) + 's';
+        starContainer.appendChild(s);
+    }
+
+    const chatbox = document.getElementById("chatbox");
+    const userInput = document.getElementById("userInput");
+    const welcomeText = document.getElementById("welcomeText");
+
+    function addMessage(text, sender) {
+        const div = document.createElement("div");
+        div.className = `msg ${sender}`;
+        div.textContent = text;
+        chatbox.appendChild(div);
+        chatbox.scrollTop = chatbox.scrollHeight;
+    }
+
+    function addTyping() {
+        const div = document.createElement("div");
+        div.className = "msg bot typing";
+        div.innerHTML = `<span></span><span></span><span></span>`;
+        chatbox.appendChild(div);
+        chatbox.scrollTop = chatbox.scrollHeight;
+        return div;
+    }
+
+    async function sendMessage() {
+        const msg = userInput.value.trim();
+        if (!msg) return;
+
+        // Hide welcome text on first message
+        welcomeText.style.opacity = "0";
+
+        addMessage(msg, "me");
+        userInput.value = "";
+
+        const typingBubble = addTyping();
+
+        try {
+            const res = await fetch("http://localhost:5002/api/chat/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: msg, sessionId: "14254" })
+            });
+
+            const data = await res.json();
+            typingBubble.remove();
+            addMessage(data.reply, "bot");
+
+        } catch (err) {
+            typingBubble.remove();
+            addMessage("Error: Unable to reach server", "bot");
+        }
+    }
+
+    document.getElementById("sendBtn").onclick = sendMessage;
+    userInput.addEventListener("keypress", e => { if (e.key === "Enter") sendMessage(); });
+
+    // THEME TOGGLE
+    const toggle = document.getElementById("themeToggle");
+    toggle.onclick = () => {
+        document.body.classList.toggle("dark-mode");
+        document.body.classList.toggle("light-mode");
+        toggle.textContent = document.body.classList.contains("dark-mode") ? "Light" : "Dark";
+    };
+</script>
+
+</body>
+</html>
